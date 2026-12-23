@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Ragebait Website</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #eee;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  .screen {
+    display: none;
+    padding: 40px 20px;
+    min-height: 100vh;
+  }
+  .active {
+    display: block;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: clamp(14px, 3vw, 20px);
+    cursor: pointer;
+  }
+  .hint {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #aaa;
+  }
+  #startWrapper {
+    position: relative;
+    height: 200px;
+  }
+  #startBtn {
+    position: absolute;
+  }
+  #pixelArea, #mazeArea {
+    position: relative;
+    width: 90vw;
+    height: 60vh;
+    margin: 0 auto;
+    border: 1px solid #444;
+    overflow: hidden;
+  }
+  #pixelBtn {
+    width: 3px;
+    height: 3px;
+    background: red;
+    position: absolute;
+    border: none;
+  }
+  #reverseBtn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  #loadingBarContainer {
+    width: 60%;
+    margin: 40px auto;
+    background: #333;
+    height: 30px;
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+  }
+  #loadingBar {
+    height: 100%;
+    width: 0%;
+    background: #4caf50;
+    transition: width 0.3s;
+  }
+  .quizBtn {
+    margin: 5px;
+  }
+  .maze-wall {
+    position: absolute;
+    background: #555;
+  }
+  #mazeExit {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: lime;
+  }
+  #mazePlayer {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: cyan;
+  }
+</style>
+</head>
+<body>
+
+<!-- Screen 0: Start -->
+<div id="screen0" class="screen active">
+  <h1>Welcome to the Ultimate Ragebait Experience</h1>
+  <p>Can you actually beat this?</p>
+  <div id="startWrapper">
+    <button id="startBtn">Start the Experience</button>
+  </div>
+  <div class="hint">Hint: It moves, but there is a way.</div>
+</div>
+
+<!-- Screen 1: Impossible-ish button -->
+<div id="screen1" class="screen">
+  <h2>Level 1: Almost Clickable</h2>
+  <p>Click the word <span id="impossibleText">button</span> inside the moving button.</p>
+  <div id="impossibleWrapper" style="position:relative;height:200px;">
+    <button id="impossibleBtn"><span id="impossibleTextSpan">button</span></button>
+  </div>
+  <div class="hint">Hint: Approach from different angles.</div>
+</div>
+
+<!-- Screen 2: 1-second evil pixel -->
+<div id="screen2" class="screen">
+  <h2>Level 2: 1‑Second Pixel</h2>
+  <p>Click the pixel before it disappears.</p>
+  <div id="pixelArea">
+    <button id="pixelBtn"></button>
+  </div>
+  <div class="hint">Hint: It keeps changing size, position, and sometimes vanishes.</div>
+</div>
+
+<!-- Screen 3: Fake success -->
+<div id="screen3" class="screen">
+  <h2>Level 3: Totally Fair Question</h2>
+  <p>Which button is correct?</p>
+  <div>
+    <button class="quizBtn" data-real="0">Correct</button>
+    <button class="quizBtn" data-real="0">Also Correct</button>
+    <button class="quizBtn" data-real="0">Definitely Correct</button>
+    <button class="quizBtn" data-real="1">This one (maybe)</button>
+  </div>
+  <div id="fakeMessage" class="hint"></div>
+</div>
+
+<!-- Screen 4: Reverse controls -->
+<div id="screen4" class="screen">
+  <h2>Level 4: Reverse Controls</h2>
+  <p>Try to click the button.</p>
+  <div id="reverseArea" style="position:relative;width:90vw;height:60vh;margin:0 auto;border:1px solid #444;">
+    <button id="reverseBtn">Catch me</button>
+  </div>
+  <div class="hint">Hint: Your movement pushes it the opposite way.</div>
+</div>
+
+<!-- Screen 5: Random rule -->
+<div id="screen5" class="screen">
+  <h2>Level 5: Random Rules</h2>
+  <p id="ruleText"></p>
+  <div>
+    <button id="ruleSmall">Small</button>
+    <button id="ruleBig">Big</button>
+    <button id="ruleNothing">Nothing</button>
+    <button id="ruleLie">Lies</button>
+  </div>
+  <div id="ruleMessage" class="hint"></div>
+</div>
+
+<!-- Screen 6: Backwards loading bar -->
+<div id="screen6" class="screen">
+  <h2>Level 6: Backwards Loading</h2>
+  <p>Wait for it to finish. Or… don’t.</p>
+  <div id="loadingBarContainer">
+    <div id="loadingBar"></div>
+  </div>
+  <div id="loadingText">Loading: 0%</div>
+  <div class="hint">Hint: It lies. Maybe click it.</div>
+</div>
+
+<!-- Screen 7: Impossible maze -->
+<div id="screen7" class="screen">
+  <h2>Level 7: Impossible Maze</h2>
+  <p>Reach the exit without touching the walls.</p>
+  <div id="mazeArea">
+    <div id="mazePlayer"></div>
+    <div id="mazeExit"></div>
+  </div>
+  <div class="hint">Hint: The walls move. The exit might too.</div>
+</div>
+
+<!-- Screen 8: Final -->
+<div id="screen8" class="screen">
+  <h1>Congratulations!</h1>
+  <p>You actually beat the ragebait website.</p>
+  <p>Most people give up. You didn’t.</p>
+</div>
+
+<script>
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen' + n).classList.add('active');
+}
+
+/* Screen 0: Start moving but clickable */
+const startBtn = document.getElementById("startBtn");
+const startWrapper = document.getElementById("startWrapper");
+let startTries = 0;
+
+function moveStart(e) {
+  const rect = startWrapper.getBoundingClientRect();
+  const x = Math.random() * (rect.width - 100);
+  const y = Math.random() * (rect.height - 40);
+  startBtn.style.left = x + "px";
+  startBtn.style.top = y + "px";
+}
+startBtn.addEventListener("mousemove", moveStart);
+startBtn.addEventListener("touchstart", moveStart);
+
+startBtn.addEventListener("click", () => {
+  startTries++;
+  if (startTries < 3) {
+    startBtn.textContent = "Almost...";
+  } else {
+    showScreen(1);
+  }
+});
+
+/* Screen 1: Impossible-ish button */
+const impossibleBtn = document.getElementById("impossibleBtn");
+const impossibleTextSpan = document.getElementById("impossibleTextSpan");
+const impossibleWrapper = document.getElementById("impossibleWrapper");
+
+function moveImpossible(e) {
+  const rect = impossibleWrapper.getBoundingClientRect();
+  const x = Math.random() * (rect.width - 100);
+  const y = Math.random() * (rect.height - 40);
+  impossibleBtn.style.left = x + "px";
+  impossibleBtn.style.top = y + "px";
+}
+impossibleBtn.addEventListener("mousemove", moveImpossible);
+impossibleBtn.addEventListener("touchstart", moveImpossible);
+
+impossibleTextSpan.addEventListener("click", (e) => {
+  e.stopPropagation();
+  showScreen(2);
+});
+
+impossibleWrapper.addEventListener("click", (e) => {
+  if (e.target !== impossibleTextSpan) {
+    alert("You clicked the wrong part.");
+  }
+});
+
+/* Screen 2: 1-second evil pixel */
+const pixelBtn = document.getElementById("pixelBtn");
+const pixelArea = document.getElementById("pixelArea");
+let pixelTimer = null;
+
+function spawnPixel() {
+  const rect = pixelArea.getBoundingClientRect();
+  const size = Math.random() * 10 + 2;
+  pixelBtn.style.width = size + "px";
+  pixelBtn.style.height = size + "px";
+  pixelBtn.style.left = Math.random() * (rect.width - size) + "px";
+  pixelBtn.style.top = Math.random() * (rect.height - size) + "px";
+  pixelBtn.style.opacity = 1;
+  if (pixelTimer) clearTimeout(pixelTimer);
+  pixelTimer = setTimeout(() => {
+    pixelBtn.style.opacity = 0;
+    setTimeout(spawnPixel, 500);
+  }, 1000);
+}
+spawnPixel();
+
+pixelBtn.addEventListener("click", () => {
+  clearTimeout(pixelTimer);
+  showScreen(3);
+});
+
+/* Screen 3: Fake success */
+const quizBtns = document.querySelectorAll(".quizBtn");
+const fakeMessage = document.getElementById("fakeMessage");
+let fakeTries = 0;
+
+quizBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    const real = btn.dataset.real === "1";
+    fakeTries++;
+    if (real && fakeTries < 2) {
+      fakeMessage.textContent = "Correct! …Just kidding. Try again.";
+    } else if (real && fakeTries >= 2) {
+      fakeMessage.textContent = "Fine. You can pass.";
+      setTimeout(() => showScreen(4), 700);
+    } else {
+      fakeMessage.textContent = "Wrong. Or is it?";
+    }
+  });
+});
+
+/* Screen 4: Reverse controls */
+const reverseBtn = document.getElementById("reverseBtn");
+const reverseArea = document.getElementById("reverseArea");
+let reverseCaught = false;
+
+reverseArea.addEventListener("mousemove", (e) => {
+  if (reverseCaught) return;
+  const rect = reverseArea.getBoundingClientRect();
+  const bx = reverseBtn.offsetLeft + reverseBtn.offsetWidth / 2;
+  const by = reverseBtn.offsetTop + reverseBtn.offsetHeight / 2;
+  const dx = e.clientX - rect.left - bx;
+  const dy = e.clientY - rect.top - by;
+  reverseBtn.style.left = (bx - dx * 0.5) + "px";
+  reverseBtn.style.top = (by - dy * 0.5) + "px";
+});
+
+reverseArea.addEventListener("touchmove", (e) => {
+  if (reverseCaught) return;
+  const touch = e.touches[0];
+  const rect = reverseArea.getBoundingClientRect();
+  const bx = reverseBtn.offsetLeft + reverseBtn.offsetWidth / 2;
+  const by = reverseBtn.offsetTop + reverseBtn.offsetHeight / 2;
+  const dx = touch.clientX - rect.left - bx;
+  const dy = touch.clientY - rect.top - by;
+  reverseBtn.style.left = (bx - dx * 0.5) + "px";
+  reverseBtn.style.top = (by - dy * 0.5) + "px";
+});
+
+reverseBtn.addEventListener("click", () => {
+  reverseCaught = true;
+  showScreen(5);
+});
+
+/* Screen 5: Random rules */
+const ruleText = document.getElementById("ruleText");
+const ruleMessage = document.getElementById("ruleMessage");
+const rules = [
+  "Click the smallest thing.",
+  "Click the biggest thing.",
+  "Click nothing for 3 seconds.",
+  "Click the thing that lies."
+];
+let currentRule = rules[Math.floor(Math.random() * rules.length)];
+ruleText.textContent = currentRule;
+
+let ruleTimeout = null;
+let rulePassed = false;
+
+document.getElementById("ruleSmall").addEventListener("click", () => {
+  if (currentRule === "Click the smallest thing.") {
+    ruleMessage.textContent = "You think that was small enough? Fine.";
+    rulePassed = true;
+    setTimeout(() => showScreen(6), 700);
+  } else {
+    ruleMessage.textContent = "That wasn’t it.";
+  }
+});
+document.getElementById("ruleBig").addEventListener("click", () => {
+  if (currentRule === "Click the biggest thing.") {
+    ruleMessage.textContent = "Okay, that’s big.";
+    rulePassed = true;
+    setTimeout(() => showScreen(6), 700);
+  } else {
+    ruleMessage.textContent = "Nope.";
+  }
+});
+document.getElementById("ruleLie").addEventListener("click", () => {
+  if (currentRule === "Click the thing that lies.") {
+    ruleMessage.textContent = "You trusted the liar. Good.";
+    rulePassed = true;
+    setTimeout(() => showScreen(6), 700);
+  } else {
+    ruleMessage.textContent = "Wrong kind of lie.";
+  }
+});
+document.getElementById("ruleNothing").addEventListener("click", () => {
+  ruleMessage.textContent = "You weren’t supposed to click that.";
+});
+
+if (currentRule === "Click nothing for 3 seconds.") {
+  ruleMessage.textContent = "Don’t touch anything…";
+  ruleTimeout = setTimeout(() => {
+    if (!rulePassed) {
+      ruleMessage.textContent = "You actually waited. Fine.";
+      rulePassed = true;
+      setTimeout(() => showScreen(6), 700);
+    }
+  }, 3000);
+}
+
+/* Screen 6: Backwards loading bar */
+const loadingBar = document.getElementById("loadingBar");
+const loadingText = document.getElementById("loadingText");
+let loadProgress = 0;
+let loadPhase = 0;
+
+function updateLoading() {
+  if (loadPhase === 0) {
+    loadProgress += 10;
+    if (loadProgress >= 90) {
+      loadPhase = 1;
+    }
+  } else if (loadPhase === 1) {
+    loadProgress -= 30;
+    if (loadProgress <= 20) {
+      loadPhase = 2;
+    }
+  } else if (loadPhase === 2) {
+    loadProgress += 25;
+    if (loadProgress >= 99) {
+      loadPhase = 3;
+    }
+  } else if (loadPhase === 3) {
+    loadProgress = 0;
+    loadPhase = 4;
+  } else if (loadPhase === 4) {
+    loadingText.textContent = "Error: Loading too fast.";
+    return;
+  }
+  loadingBar.style.width = loadProgress + "%";
+  loadingText.textContent = "Loading: " + loadProgress + "%";
+}
+const loadInterval = setInterval(updateLoading, 500);
+
+document.getElementById("loadingBarContainer").addEventListener("click", () => {
+  clearInterval(loadInterval);
+  loadingBar.style.width = "100%";
+  loadingText.textContent = "Loading: 100% (You forced it.)";
+  setTimeout(() => showScreen(7), 800);
+});
+
+/* Screen 7: Impossible maze */
+const mazeArea = document.getElementById("mazeArea");
+const mazePlayer = document.getElementById("mazePlayer");
+const mazeExit = document.getElementById("mazeExit");
+
+const walls = [];
+function createWall(x, y, w, h) {
+  const wall = document.createElement("div");
+  wall.className = "maze-wall";
+  wall.style.left = x + "px";
+  wall.style.top = y + "px";
+  wall.style.width = w + "px";
+  wall.style.height = h + "px";
+  mazeArea.appendChild(wall);
+  walls.push(wall);
+}
+const rectMaze = mazeArea.getBoundingClientRect();
+mazePlayer.style.left = "10px";
+mazePlayer.style.top = "10px";
+mazeExit.style.left = (rectMaze.width - 20) + "px";
+mazeExit.style.top = (rectMaze.height - 20) + "px";
+
+createWall(50, 0, 10, rectMaze.height * 0.7);
+createWall(150, rectMaze.height * 0.3, 10, rectMaze.height * 0.7);
+createWall(250, 0, 10, rectMaze.height * 0.7);
+
+setInterval(() => {
+  walls.forEach(w => {
+    const top = parseFloat(w.style.top);
+    w.style.top = (top + (Math.random() * 10 - 5)) + "px";
+  });
+  mazeExit.style.left = (parseFloat(mazeExit.style.left) + (Math.random() * 10 - 5)) + "px";
+  mazeExit.style.top = (parseFloat(mazeExit.style.top) + (Math.random() * 10 - 5)) + "px";
+}, 700);
+
+function checkCollision() {
+  const pRect = mazePlayer.getBoundingClientRect();
+  for (const w of walls) {
+    const wRect = w.getBoundingClientRect();
+    if (!(pRect.right < wRect.left || pRect.left > wRect.right || pRect.bottom < wRect.top || pRect.top > wRect.bottom)) {
+      alert("You hit a wall. Back to start.");
+      mazePlayer.style.left = "10px";
+      mazePlayer.style.top = "10px";
+      return;
+    }
+  }
+  const eRect = mazeExit.getBoundingClientRect();
+  if (!(pRect.right < eRect.left || pRect.left > eRect.right || pRect.bottom < eRect.top || pRect.top > eRect.bottom)) {
+    showScreen(8);
+  }
+}
+
+mazeArea.addEventListener("mousemove", (e) => {
+  const rect = mazeArea.getBoundingClientRect();
+  mazePlayer.style.left = (e.clientX - rect.left - 5) + "px";
+  mazePlayer.style.top = (e.clientY - rect.top - 5) + "px";
+  checkCollision();
+});
+
+mazeArea.addEventListener("touchmove", (e) => {
+  const touch = e.touches[0];
+  const rect = mazeArea.getBoundingClientRect();
+  mazePlayer.style.left = (touch.clientX - rect.left - 5) + "px";
+  mazePlayer.style.top = (touch.clientY - rect.top - 5) + "px";
+  checkCollision();
+});
+</script>
+
+</body>
+</html>
